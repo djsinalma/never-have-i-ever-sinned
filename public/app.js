@@ -2,7 +2,7 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-05.2";
+const BUILD = "2026-12-05.3";
 
 const $app = document.getElementById("app");
 const $toast = document.getElementById("toast");
@@ -144,7 +144,7 @@ function pack(c, { selected = false, onclick = null } = {}) {
     "aria-pressed": onclick ? String(selected) : null, "aria-label": `${c.name} deck`,
   },
     h("span", { class: "pack__body" },
-      h("img", { class: "pack__logo", src: "/img/nhies-logo.svg", alt: "" }),
+      h("img", { class: "pack__logo", src: `/img/nhies-logo.svg?v=${BUILD}`, alt: "" }),
       h("span", { class: "pack__art", html: `<svg viewBox="0 0 64 64" aria-hidden="true">${MOTIFS[c.art] || MOTIFS.star}</svg>` }),
       h("span", { class: "pack__name" }, c.name.replace(/\s*·.*$/, "")),
       h("span", { class: "pack__count" }, `${c.prompts ?? "?"} sins`),
@@ -306,7 +306,7 @@ function renderHome() {
   };
   const screen = h("section", { class: "screen" },
     h("div", { class: "logo" },
-      h("h1", { class: "logo__mark" }, h("img", { src: "/img/nhies-logo.svg", alt: "Never Have I Ever Sinned", width: 640, height: 230 })),
+      h("h1", { class: "logo__mark" }, h("img", { src: `/img/nhies-logo.svg?v=${BUILD}`, alt: "Never Have I Ever Sinned", width: 640, height: 230 })),
       h("p", { class: "logo__tag" }, "Confess. ", h("b", {}, "Drink."), " Repeat."),
       h("p", { class: "age" }, h("span", { class: "age__badge" }, "18+"), "Adult content. Drink responsibly, water counts."),
     ),
