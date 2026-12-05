@@ -344,3 +344,8 @@ select.input option { background: #1b1b1b; color: var(--text); }
 /* Home: logo on top, the swing in the middle, the join card down at the pool. */
 .is-home .screen { min-height: calc(100svh - 40px - var(--safe-b)); }
 .is-home .home-join { margin-top: auto; }
+.qr { margin: 4px 0 2px; display: grid; justify-items: center; gap: 8px; }
+.qr svg { width: min(56vw, 200px); height: auto; border-radius: 10px; box-shadow: 0 0 0 3px var(--pink), 0 0 22px rgba(252, 4, 140, 0.45); }
+.qr { cursor: zoom-in; }
+.qr-full { position: fixed; inset: 0; z-index: 50; background: rgba(10, 6, 12, 0.94); display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; cursor: zoom-out; animation: in 0.25s var(--pop) both; }
+.qr-full__code svg { width: min(78vw, 360px); height: auto; border-radius: 14px; box-shadow: 0 0 0 4px var(--pink), 0 0 30px rgba(252, 4, 140, 0.5); }
