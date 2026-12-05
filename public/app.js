@@ -2,7 +2,7 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-05.1";
+const BUILD = "2026-12-05.2";
 
 const $app = document.getElementById("app");
 const $toast = document.getElementById("toast");
@@ -310,7 +310,7 @@ function renderHome() {
       h("p", { class: "logo__tag" }, "Confess. ", h("b", {}, "Drink."), " Repeat."),
       h("p", { class: "age" }, h("span", { class: "age__badge" }, "18+"), "Adult content. Drink responsibly, water counts."),
     ),
-    h("div", { class: "card" },
+    h("div", { class: "card home-join" },
       h("label", { class: "label", for: "name" }, "Your name"),
       nameIn,
       presetCode
