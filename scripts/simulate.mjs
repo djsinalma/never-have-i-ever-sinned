@@ -35,8 +35,13 @@ async function game(N) {
     return p;
   });
   await Promise.all(players.map((p) => p.ready));
+  // Presentation Mode: a screen watches the room without becoming a player.
+  const tv = { states: [], ws: new WebSocket(`${BASE.replace("http", "ws")}/api/rooms/${code}/ws`) };
+  tv.ws.onopen = () => tv.ws.send(JSON.stringify({ t: "present" }));
+  tv.ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === "state") tv.states.push(m); };
   await sleep(300);
   const host = players[0];
+  await assert(tv.states.at(-1)?.screen && tv.states.at(-1).players.length === N && host.state.screens === 1, "Presentation Mode screen joins as spectator, not as a player");
   host.send({ t: "decks", ids: [cats[1].id] });
   await sleep(150);
   host.send({ t: "start", categoryIds: [cats[1].id] });
@@ -106,7 +111,9 @@ async function game(N) {
   host.send({ t: "again" });
   await wait((s) => s.phase === "lobby", "back to lobby");
   await assert(true, "play again returns to lobby");
+  await assert(tv.states.some((st) => st.phase === "reveal" && st.turn?.result) && tv.states.some((st) => st.phase === "final") && tv.states.every((st) => !st.turn?.mine), "Presentation Mode followed the whole game (reveals, final) and never answered");
   players.forEach((p) => p.ws.close());
+  tv.ws.close();
 }
 
 try {

@@ -19,6 +19,11 @@
   Rooms delete themselves 3 hours after the last activity.
 - **Content** Durable Object (`src/content.ts`): one global SQLite database for decks, confessions and settings.
   Seeded once from `src/seed.ts` (5 decks × 30). Later changes to the live database go into `contentUpdates()`.
+- **Presentation Mode**: open `/?present` (or "Presentation Mode" on the home screen, or the TV chip in the
+  lobby, which opens `/?present=CODE`) on a TV, beamer or laptop. The screen joins the room as a spectator
+  (`{ t: "present" }` on the room socket, `view(null)` on the server) and shows the code + QR, every confession,
+  the live "I have" / "Never" board, who drinks and the sin meter in a 16:9 layout. It never counts as a player
+  and can open a new room itself; the first phone that joins becomes the host. Press F for fullscreen.
 - **Admin dashboard** at `/admin`, protected by the `ADMIN_TOKEN` secret. Write confessions without the opener;
   the game adds "Never have I ever".
 - Avatars and the arcade style are shared with sinlash (`public/img/avatars`, `public/style.css`).
