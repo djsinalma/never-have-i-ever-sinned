@@ -517,3 +517,8 @@ body.is-present:hover { cursor: default; }
 .pres__saint .halo.crown--on { width: calc(var(--u) * 6); top: calc(var(--u) * -3); }
 .pres__saint .muted { margin: 0; font-size: calc(var(--u) * 2); }
 .pres__saint .law__text { font-size: calc(var(--u) * 3.4); margin: calc(var(--u) * 0.6) 0; }
+
+/* Swipe hint under the confession card (fx.js swipe) */
+.swipe-hint { display: flex; justify-content: space-between; margin: -4px 4px 0; font-size: 8px; letter-spacing: .04em; }
+.swipe-hint span:first-child { color: var(--cyan); }
+.swipe-hint span:last-child { color: var(--pink); }

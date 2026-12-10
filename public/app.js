@@ -2,7 +2,11 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-10.1";
+const BUILD = "2026-12-10.2";
+
+import * as Fx from "/fx.js?v=2026-12-10.2";
+// Sin Alma Radio lives on sinlash (one playlist for all three games).
+Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
 const $app = document.getElementById("app");
 const $toast = document.getElementById("toast");
@@ -213,8 +217,10 @@ function connect() {
     else if (msg.t === "welcome") { session.pid = msg.pid; session.token = msg.token; saveSession(); }
     else if (msg.t === "state") {
       clockOffset = msg.serverNow - Date.now();
+      const prev = state;
       state = msg;
       render();
+      fxOnState(prev, state);
     }
     else if (msg.t === "error") {
       if (msg.code === "no_room" || msg.code === "full") { leave(); toast(msg.message, 4000); }
@@ -233,6 +239,7 @@ function leave() {
   ws?.close();
   if (session && !session.present) localStorage.removeItem("nhies:" + session.code);
   session = null; state = null; screenKey = "";
+  Fx.radio(false); Fx.setRole("phone");
   document.body.classList.remove("is-present", "is-present-lobby");
   history.replaceState(null, "", location.pathname + (params.get("share") ? "?share=" + encodeURIComponent(params.get("share")) : ""));
   renderHome();
@@ -271,6 +278,7 @@ function tick() {
     s.textContent = n;
     s.classList.toggle("low", n <= 10);
   });
+  fxTick(Math.ceil(left / 1000));
 }
 requestAnimationFrame(tick);
 
@@ -540,12 +548,15 @@ function verdictBoard() {
 function renderAnswer() {
   const t = state.turn;
   const mine = t.mine;
-  const tap = (a) => { send({ t: "answer", a }); };
+  const tap = (a) => { Fx.fx(a === "guilty" ? "lock" : "select"); send({ t: "answer", a }); };
+  // Swipe the confession: right = "I have", left = "Never". The buttons below do the same.
+  const card = Fx.swipe(statementCard(t), { disabled: !!mine, onRight: () => send({ t: "answer", a: "guilty" }), onLeft: () => send({ t: "answer", a: "innocent" }) });
   return h("section", { class: "screen" }, hud(),
-    statementCard(t),
+    card,
+    mine ? null : h("p", { class: "pixel muted swipe-hint", "aria-hidden": "true" }, h("span", {}, "« never"), h("span", {}, "swipe"), h("span", {}, "i have »")),
     h("div", { class: "vote2" },
-      h("button", { class: `vote2__btn vote2__btn--guilty ${mine === "guilty" ? "is-on" : ""}`, disabled: !!mine, onclick: () => tap("guilty") }, h("span", { class: "vote2__icon" }, "😈"), h("span", {}, "I have")),
-      h("button", { class: `vote2__btn vote2__btn--innocent ${mine === "innocent" ? "is-on" : ""}`, disabled: !!mine, onclick: () => tap("innocent") }, h("span", { class: "vote2__icon" }, "😇"), h("span", {}, "Never")),
+      h("button", { class: `vote2__btn vote2__btn--guilty ${mine === "guilty" ? "is-on" : ""}`, disabled: !!mine, "data-fx-tap": "off", onclick: () => tap("guilty") }, h("span", { class: "vote2__icon" }, "😈"), h("span", {}, "I have")),
+      h("button", { class: `vote2__btn vote2__btn--innocent ${mine === "innocent" ? "is-on" : ""}`, disabled: !!mine, "data-fx-tap": "off", onclick: () => tap("innocent") }, h("span", { class: "vote2__icon" }, "😇"), h("span", {}, "Never")),
     ),
     mine ? h("p", { class: "pixel muted", style: "text-align:center" }, mine === "guilty" ? "guilty as charged" : "pure as snow… sure") : h("p", { class: "muted", style: "text-align:center;font-size:13px" }, "Be honest. Everyone sees your answer."),
     verdictBoard(),
@@ -722,6 +733,7 @@ function startPresent(code) {
   session = { code, present: true };
   const u = new URL(location.href); u.searchParams.delete("room"); u.searchParams.set("present", code); history.replaceState(null, "", u);
   document.body.classList.add("is-present");
+  Fx.setRole("screen");
   keepAwake();
   connect();
 }
@@ -952,6 +964,64 @@ function renderPresent() {
   $app.replaceChildren(el);
 }
 
+// ---- sound + haptics ---------------------------------------------------------------------
+// The big screen carries Sin Alma Radio and the public moments (joins, reveals, who drinks).
+// Phones stay quiet except for their own moments: your answer, your sip, your buddy, your win.
+const fxMem = { dropRound: null, tick: "", hurry: "" };
+function fxOnState(prev, s) {
+  Fx.radio(true);
+  const screen = !!s.screen;
+  const ph = s.phase, was = prev?.phase;
+  const newPhase = ph !== was || (prev && prev.gameNo !== s.gameNo);
+  const newTurn = s.turn?.number !== prev?.turn?.number;
+  const roundKey = `${s.gameNo}:${s.round?.index ?? "-"}`;
+  const res = s.turn?.result;
+  if (screen) {
+    const on = (l) => (l || []).filter((p) => p.connected).length;
+    if (prev && ph === "lobby" && was === "lobby") {
+      if (on(s.players) > on(prev.players)) Fx.sfx("join");
+      else if (on(s.players) < on(prev.players)) Fx.sfx("leave");
+    }
+    if (prev && ph === "answer" && !newPhase && !newTurn && s.players.filter((p) => p.answer).length > prev.players.filter((p) => p.answer).length) Fx.sfx("tap");
+    if ((ph === "answer" && (newPhase || newTurn)) || (ph === "intro" && newPhase)) Fx.sfx("whoosh");
+    if (ph === "reveal" && (newPhase || newTurn) && res) {
+      // First reveal of a round: the full drop. Afterwards just the hit.
+      if (fxMem.dropRound !== roundKey) { fxMem.dropRound = roundKey; Fx.drop(); } else Fx.sfx("impact");
+      if (!res.guilty.length) Fx.sfx("reveal", 0.8);
+      else { Fx.sfx("shot", 0.9); if (res.lone) Fx.sfx("crown", 1.7); }
+    }
+    if (newPhase && ph === "results") Fx.sfx("reveal");
+    if (newPhase && ph === "buddy") Fx.sfx("crown");
+    if (newPhase && ph === "final") { Fx.drop(); Fx.sfx("win", 0.9); }
+    return;
+  }
+  const meP = s.players.find((p) => p.id === s.me);
+  if (!meP) return;
+  if ((ph === "answer" && (newTurn || newPhase)) || (newPhase && ph === "intro")) Fx.haptic("select");
+  if (ph === "reveal" && (newPhase || newTurn) && res) {
+    if (res.sips?.[s.me]) setTimeout(() => Fx.fx("shot"), 500);
+    else Fx.haptic("reveal");
+  }
+  if (newPhase && ph === "buddy" && (s.round?.sinners || []).includes(s.me)) Fx.fx("crown");
+  const pickedMe = (x) => Object.values(x?.picks || {}).filter((v) => v === s.me).length;
+  if (prev && ph === "buddy" && pickedMe(s) > pickedMe(prev)) Fx.fx("wrong");
+  if (newPhase && ph === "final") {
+    const top = Math.max(...s.players.map((p) => p.score));
+    setTimeout(() => Fx.fx(meP.score === top ? "win" : "reveal"), 400);
+  }
+}
+// Countdown: the big screen ticks through the last 5 seconds; a phone that still owes an answer buzzes at 5.
+function fxTick(n) {
+  if (!state || !["answer", "buddy"].includes(state.phase)) return;
+  const key = `${state.phase}:${state.gameNo}:${state.round?.index}:${state.turn?.number ?? ""}`;
+  if (state.screen) {
+    if (n >= 1 && n <= 5 && fxMem.tick !== key + n) { fxMem.tick = key + n; Fx.sfx(n === 1 ? "tickLast" : "tick"); }
+    return;
+  }
+  const owes = state.phase === "answer" ? !state.turn?.mine : state.me in (state.picks || {}) && !state.picks[state.me];
+  if (owes && n === 5 && fxMem.hurry !== key) { fxMem.hurry = key; Fx.haptic("hurry"); }
+}
+
 // ---- render dispatch -----------------------------------------------------------------
 function keyFor(s) {
   const r = s.round;
@@ -991,6 +1061,8 @@ function render() {
 const bootCode = (params.get("room") || "").toUpperCase();
 const presentCode = (params.get("present") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const saved = bootCode && loadSession(bootCode);
+Fx.mount();
+Fx.autoTap();
 if (presentCode.length === 4) startPresent(presentCode);
 else if (params.has("present")) renderPresentSetup();
 else if (saved?.pid) { session = saved; connect(); } else renderHome();
