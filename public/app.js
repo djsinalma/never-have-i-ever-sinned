@@ -2,9 +2,9 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-10.3";
+const BUILD = "2026-12-15.1";
 
-import * as Fx from "/fx.js?v=2026-12-10.3";
+import * as Fx from "/fx.js?v=2026-12-15.1";
 // Sin Alma Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -329,6 +329,7 @@ const isSinner = (p) => sinnerIds().includes(p.id);
 function renderHome() {
   $app.replaceChildren();
   document.body.classList.add("is-home");
+  document.body.dataset.bg = "home";
   const name = localStorage.getItem("nhies:name") || "";
   const presetCode = (params.get("room") || "").toUpperCase();
   const nameIn = h("input", { class: "input", id: "name", maxlength: 16, placeholder: "Your name", autocomplete: "nickname", value: name, enterkeyhint: "next" });
@@ -703,6 +704,7 @@ function presentChip() {
 function renderPresentSetup() {
   $app.replaceChildren();
   document.body.classList.add("is-home");
+  document.body.dataset.bg = "home";
   const codeIn = h("input", { class: "input input--code", maxlength: 4, placeholder: "CODE", autocapitalize: "characters", autocomplete: "off", value: (params.get("room") || "").toUpperCase() });
   const go = async (code) => {
     code = String(code || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -955,6 +957,7 @@ function renderPresent() {
   const samePhase = screenKey.split(":").slice(0, 5).join(":") === key.split(":").slice(0, 5).join(":");
   screenKey = key;
   document.body.classList.remove("is-home");
+  document.body.dataset.bg = state.phase === "lobby" ? "home" : "game";
   document.body.classList.add("is-present");
   document.body.classList.toggle("is-present-lobby", state.phase === "lobby");
   if (!samePhase) tick.total = state.phaseEndsAt ? Math.max(1, state.phaseEndsAt - (Date.now() + clockOffset)) : 1;
@@ -1042,6 +1045,7 @@ function render() {
     const newPhase = key.split(":").slice(0, 2).join(":");
     screenKey = key;
     document.body.classList.remove("is-home");
+  document.body.dataset.bg = state.phase === "lobby" ? "home" : "game";
     tick.total = state.phaseEndsAt ? Math.max(1, state.phaseEndsAt - (Date.now() + clockOffset)) : 1;
     const view = { lobby: renderLobby, intro: renderIntro, answer: renderAnswer, reveal: renderReveal, results: renderResults, buddy: renderBuddy, final: renderFinal }[state.phase];
     $app.replaceChildren(view());
