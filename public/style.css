@@ -522,3 +522,18 @@ body.is-present:hover { cursor: default; }
 .swipe-hint { display: flex; justify-content: space-between; margin: -4px 4px 0; font-size: 8px; letter-spacing: .04em; }
 .swipe-hint span:first-child { color: var(--cyan); }
 .swipe-hint span:last-child { color: var(--pink); }
+
+/* ---- Photo backgrounds (Canva AI, originals in project files sin-alma-store/photo-backgrounds/) ----
+   pool lounge with rope swing = home + lobby, turquoise pool with flamingo float = all game screens. */
+.bg__scene, .bg__grid, .bg__glow, .bg::after { display: none !important; }
+.bg__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease; }
+.bg__home { object-position: 50% 60%; }
+.bg__game { object-position: 72% 50%; }
+body:not([data-bg]) .bg__home, body[data-bg="home"] .bg__home, body[data-bg="game"] .bg__game { opacity: 1; }
+.bg__shade { position: absolute; inset: 0; background: linear-gradient(rgba(10, 8, 14, 0.55), rgba(10, 8, 14, 0.15) 40%, rgba(10, 8, 14, 0.25) 70%, rgba(10, 8, 14, 0.7)); transition: background 0.8s ease; }
+/* The water is bright: darken it more behind the questions so the text stays readable. */
+body[data-bg="game"] .bg__shade { background: linear-gradient(rgba(6, 10, 18, 0.72), rgba(6, 10, 18, 0.5) 45%, rgba(6, 10, 18, 0.78)); }
+body:not(.is-home) { --card: rgba(18, 12, 20, 0.86); --card-2: rgba(34, 24, 36, 0.9); }
+body:not(.is-home) .card, body:not(.is-home) .verdict__col, body:not(.is-home) .result { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body:not(.is-home) .hud { background: linear-gradient(rgba(10, 8, 14, 0.85) 70%, transparent); }
+body:not(.is-home) .screen > p, body:not(.is-home) .swipe-hint { color: #e6e6e6; text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.9); }
