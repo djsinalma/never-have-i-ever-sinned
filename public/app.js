@@ -2,10 +2,10 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-19.1";
+const BUILD = "2026-12-19.2";
 
-import * as Fx from "/fx.js?v=2026-12-19.1";
-import * as Stage from "/stage.js?v=2026-12-19.1";
+import * as Fx from "/fx.js?v=2026-12-19.2";
+import * as Stage from "/stage.js?v=2026-12-19.2";
 // Sin Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -970,60 +970,9 @@ function renderPresent() {
   const view = { lobby: pLobby, intro: pIntro, answer: pAnswer, reveal: pReveal, results: pResults, buddy: pBuddy, final: pFinal }[state.phase];
   const el = view();
   if (samePhase) el.classList.add("no-anim");
-  else stageCut(el);
+  if (!samePhase) stageCut(el);
   $app.replaceChildren(el);
   el.start?.();
-}
-
-// ---- TV stage (camera, lights, live reactions, moments of the night; see stage.js) ------
-const STAGE_MOVES = { intro: "dolly", answer: "pan", reveal: "crash", results: "crane", buddy: "dolly", final: "crane" };
-function stageCut(el) {
-  const ph = state.phase;
-  Stage.mood(ph === "lobby" ? "off" : ph === "reveal" ? "spot" : ph === "final" ? "party" : "sweep");
-  if (STAGE_MOVES[ph] && !el.classList.contains("stg-reel")) Stage.cut(el, STAGE_MOVES[ph], { flash: ph === "reveal" ? "pink" : null });
-}
-function stageNight() {
-  const key = `nhies:${state.code}:${state.gameNo}`;
-  if (ui.night?.key !== key) ui.night = Stage.night(key);
-  return ui.night;
-}
-function stageOnReact(msg) {
-  if (!state?.screen) return;
-  const p = byId(msg.pid);
-  Stage.react(p, msg.e, avSrc);
-  if (state.phase !== "lobby") stageNight().react(msg.e);
-  const now = Date.now();
-  if (now - (stageOnReact.at || 0) > 220) { stageOnReact.at = now; Fx.sfx("tap"); }
-}
-// Every confession becomes a moment; the reveal decides how dramatic it was.
-function stageOnState(prev, s) {
-  const t = s.turn;
-  if (!t || !s.round || !["answer", "reveal"].includes(s.phase)) return;
-  const id = `${s.round.index}:${t.number}`;
-  const text = `${OPENER} ${t.text}.`;
-  const night = stageNight();
-  if (s.phase === "answer") { if (prev?.turn?.number !== t.number || prev?.phase !== "answer") night.moment(id, { kind: "confession", eyebrow: `round ${s.round.index + 1} · confession ${t.number}`, title: "confess", text }); return; }
-  const res = t.result;
-  if (!res || (prev?.phase === "reveal" && prev?.turn?.number === t.number)) return;
-  const who = (ids) => ids.map((i) => s.players.find((p) => p.id === i)).filter(Boolean).map((p) => ({ name: p.name, avatar: p.avatar }));
-  const answered = s.players.filter((p) => p.answer).length;
-  const m = !res.guilty.length ? { kind: "saints", eyebrow: "a room full of saints", title: "nobody? really?", drama: 1 }
-    : res.lone ? { kind: "lone", eyebrow: "lone sinner", title: `only ${who([res.lone])[0]?.name ?? "one"}!`, drama: 3 + Math.max(0, answered - 3) }
-    : res.guilty.length > 1 && res.guilty.length === answered ? { kind: "all", eyebrow: "everybody's guilty", title: "the whole room", drama: 2 }
-    : { kind: "drink", eyebrow: "drink up", title: `${res.guilty.length} sinners`, drama: 0 };
-  night.moment(id, { ...m, text, people: who(Object.keys(res.sips || {}).length ? Object.keys(res.sips) : res.guilty) });
-}
-// Final on the TV: first the replay of the night's best moments, then the podium.
-function stageReel() {
-  const key = `${state.code}:${state.gameNo}`;
-  if (ui.reelDone === key) return null;
-  if (ui.reel?.key === key) return ui.reel;
-  const night = stageNight();
-  const best = night.reel(3).filter((m) => m.kind !== "confession" || night.heat(m) > 0);
-  if (!best.length) { ui.reelDone = key; return null; }
-  ui.reel = Stage.reel(best, { avatarSrc: avSrc, brand: "never have i ever sinned · tonight", onDone: () => { ui.reelDone = key; ui.reel = null; screenKey = ""; renderPresent(); } });
-  ui.reel.key = key;
-  return ui.reel;
 }
 
 // ---- sound + haptics ---------------------------------------------------------------------
@@ -1137,3 +1086,62 @@ setInterval(() => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "ping"
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && session && wantSocket && (!ws || ws.readyState >= 2)) { retry = 0; connect(); }
 });
+
+// ---- TV stage (camera, lights, live reactions, moments of the night; see stage.js) ------
+// stageMove(), stageOnState() and STAGE_GAME are this game's part; the rest is the same in every game.
+const stagePlayer = (id) => state.players.find((p) => p.id === id);
+const stageWho = (ids, s = state) => ids.map((id) => s.players.find((p) => p.id === id)).filter(Boolean).map((p) => ({ name: p.name, avatar: p.avatar }));
+function stageCut(el) {
+  const [move, flash, mood] = stageMove();
+  Stage.mood(mood);
+  if (move && !el.classList.contains("stg-reel")) Stage.cut(el, move, { flash });
+}
+function stageNight() {
+  const key = `${STAGE_GAME}:${state.code}:${state.gameNo}`;
+  if (ui.night?.key !== key) ui.night = Stage.night(key);
+  return ui.night;
+}
+function stageOnReact(msg) {
+  if (!state?.screen) return;
+  Stage.react(stagePlayer(msg.pid), msg.e, avSrc);
+  if (state.phase !== "lobby") stageNight().react(msg.e);
+  const now = Date.now();
+  if (now - (stageOnReact.at || 0) > 220) { stageOnReact.at = now; Fx.sfx("tap"); }
+}
+// Final on the TV: first the replay of the night's best moments, then the podium.
+function stageReel() {
+  const key = `${state.code}:${state.gameNo}`;
+  if (ui.reelDone === key) return null;
+  if (ui.reel?.key === key) return ui.reel;
+  const night = stageNight();
+  const best = night.reel(3).filter((m) => m.kind !== "pending");
+  if (!best.length) { ui.reelDone = key; return null; }
+  ui.reel = Stage.reel(best, { avatarSrc: avSrc, brand: STAGE_BRAND, onDone: () => { ui.reelDone = key; ui.reel = null; screenKey = ""; render(); } });
+  ui.reel.key = key;
+  return ui.reel;
+}
+const STAGE_GAME = "nhies";
+const STAGE_BRAND = "never have i ever sinned · tonight";
+function stageMove() {
+  const ph = state.phase;
+  const move = { intro: "dolly", answer: "pan", reveal: "crash", results: "crane", buddy: "dolly", final: "crane" }[ph];
+  const mood = ph === "lobby" ? "off" : ph === "reveal" ? "spot" : ph === "final" ? "party" : "sweep";
+  return [move, ph === "reveal" ? "pink" : null, mood];
+}
+// Every confession becomes a moment; the reveal decides how dramatic it was.
+function stageOnState(prev, s) {
+  const t = s.turn;
+  if (!t || !s.round || !["answer", "reveal"].includes(s.phase)) return;
+  const id = `${s.round.index}:${t.number}`;
+  const text = `${OPENER} ${t.text}.`;
+  const night = stageNight();
+  if (s.phase === "answer") { if (prev?.turn?.number !== t.number || prev?.phase !== "answer") night.moment(id, { kind: "pending", eyebrow: `round ${s.round.index + 1} · confession ${t.number}`, title: "", text }); return; }
+  const res = t.result;
+  if (!res || (prev?.phase === "reveal" && prev?.turn?.number === t.number)) return;
+  const answered = s.players.filter((p) => p.answer).length;
+  const m = !res.guilty.length ? { kind: "saints", eyebrow: "a room full of saints", title: "nobody? really?", drama: 1 }
+    : res.lone ? { kind: "lone", eyebrow: "lone sinner", title: `only ${stageWho([res.lone], s)[0]?.name ?? "one"}!`, drama: 3 + Math.max(0, answered - 3) }
+    : res.guilty.length > 1 && res.guilty.length === answered ? { kind: "all", eyebrow: "everybody's guilty", title: "the whole room", drama: 2 }
+    : { kind: "drink", eyebrow: "drink up", title: `${res.guilty.length} sinners`, drama: 0 };
+  night.moment(id, { ...m, text, people: stageWho(Object.keys(res.sips || {}).length ? Object.keys(res.sips) : res.guilty, s) });
+}
