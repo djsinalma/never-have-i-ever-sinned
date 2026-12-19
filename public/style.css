@@ -547,14 +547,14 @@ body:not(.is-home) .screen > p, body:not(.is-home) .swipe-hint { color: #e6e6e6;
 .swing { position: absolute; left: 40.625%; top: 0; width: 17.708%; height: auto; transform-origin: 50% -45%; animation: swing 5.2s ease-in-out infinite alternate; will-change: transform; }
 @keyframes swing { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
 .pool { position: absolute; left: 0; right: 0; top: 53.5%; bottom: 0; overflow: hidden; perspective: calc(var(--sw) * 0.4); -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
-.pool__c { position: absolute; left: -50%; top: -60%; width: 200%; height: 320%; background: url("/img/caustics.webp?v=2026-12-18.3") 0 0 / calc(var(--sw) * 0.16) repeat; mix-blend-mode: screen; transform-origin: 50% 0; will-change: transform; }
+.pool__c { position: absolute; left: -50%; top: -60%; width: 200%; height: 320%; background: url("/img/caustics.webp?v=2026-12-19.1") 0 0 / calc(var(--sw) * 0.16) repeat; mix-blend-mode: screen; transform-origin: 50% 0; will-change: transform; }
 .pool__c--a { opacity: 0.32; animation: caustA 14s linear infinite; }
 .pool__c--b { opacity: 0.22; background-size: calc(var(--sw) * 0.23); animation: caustB 19s linear infinite; }
 @keyframes caustA { from { transform: rotateX(62deg) translate(0, 0); } to { transform: rotateX(62deg) translate(calc(var(--sw) * 0.16), calc(var(--sw) * 0.16)); } }
 @keyframes caustB { from { transform: rotateX(62deg) translate(0, 0); } to { transform: rotateX(62deg) translate(calc(var(--sw) * -0.23), calc(var(--sw) * 0.23)); } }
 /* Wobble: a slightly shifted copy of the photo, seen only through a drifting caustic mask, makes the water's own highlights move.
    The wrapper drifts, the image inside drifts back by the same amount (so it stays put), only the mask moves. */
-.pool__w { --t: calc(var(--sw) * 0.2); position: absolute; left: -25%; width: 150%; top: -50%; height: 200%; -webkit-mask: url("/img/caustics.webp?v=2026-12-18.3") 0 0 / var(--t) repeat; mask: url("/img/caustics.webp?v=2026-12-18.3") 0 0 / var(--t) repeat; animation: wobA 11s linear infinite; will-change: transform; }
+.pool__w { --t: calc(var(--sw) * 0.2); position: absolute; left: -25%; width: 150%; top: -50%; height: 200%; -webkit-mask: url("/img/caustics.webp?v=2026-12-19.1") 0 0 / var(--t) repeat; mask: url("/img/caustics.webp?v=2026-12-19.1") 0 0 / var(--t) repeat; animation: wobA 11s linear infinite; will-change: transform; }
 .pool__wi { position: absolute; left: 16.667%; width: 66.667%; top: -32.53%; height: 107.53%; max-width: none; animation: wobB 11s linear infinite; will-change: transform; }
 @keyframes wobA { from { transform: translate(0, 0); } to { transform: translate(var(--t), var(--t)); } }
 @keyframes wobB { from { transform: translate(5px, 3px); } to { transform: translate(calc(5px - var(--t)), calc(3px - var(--t))); } }

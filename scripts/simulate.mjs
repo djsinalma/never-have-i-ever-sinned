@@ -38,10 +38,20 @@ async function game(N) {
   // Presentation Mode: a screen watches the room without becoming a player.
   const tv = { states: [], ws: new WebSocket(`${BASE.replace("http", "ws")}/api/rooms/${code}/ws`) };
   tv.ws.onopen = () => tv.ws.send(JSON.stringify({ t: "present" }));
-  tv.ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === "state") tv.states.push(m); };
+  tv.reacts = [];
+  tv.ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === "state") tv.states.push(m); if (m.t === "react") tv.reacts.push(m); };
   await sleep(300);
   const host = players[0];
   await assert(tv.states.at(-1)?.screen && tv.states.at(-1).players.length === N && host.state.screens === 1, "Presentation Mode screen joins as spectator, not as a player");
+  // Live reactions: only the screen gets them, throttled per player, bad emoji ignored.
+  let phoneGotReact = false;
+  const hostOnMsg = players[1].ws.onmessage;
+  players[1].ws.onmessage = (e) => { if (JSON.parse(e.data).t === "react") phoneGotReact = true; hostOnMsg(e); };
+  host.send({ t: "react", e: 1 }); host.send({ t: "react", e: 2 }); host.send({ t: "react", e: 99 });
+  await sleep(500);
+  host.send({ t: "react", e: 3 });
+  await sleep(200);
+  await assert(tv.reacts.length === 2 && tv.reacts[0].pid === host.pid && tv.reacts[0].e === 1 && tv.reacts[1].e === 3 && !phoneGotReact, `live reactions reach only the TV, throttled (${tv.reacts.length})`);
   host.send({ t: "decks", ids: [cats[1].id] });
   await sleep(150);
   host.send({ t: "start", categoryIds: [cats[1].id] });
