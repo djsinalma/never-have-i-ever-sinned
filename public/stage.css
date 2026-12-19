@@ -92,6 +92,8 @@ body.stg-tense.is-present .stg::after { content: ""; position: absolute; inset: 
 .stg-shot__rx span { font-size: 3vmin; padding: 0.6vmin 1.6vmin; border-radius: 99px; background: rgba(18, 18, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); font-family: var(--pixel, monospace); }
 .stg-shot--best .stg-shot__eyebrow { font-size: 3vmin; color: #ffd84a; text-shadow: 0 0 2vmin rgba(255, 216, 74, 0.6); }
 .stg-shot--best .stg-shot__title { font-size: 10vmin; }
+.stg-shot__title.is-long { font-size: 5.4vmin; text-transform: none; max-width: 80vw; line-height: 1.15; }
+.stg-shot--best .stg-shot__title.is-long { font-size: 6.4vmin; }
 .stg-shot--best .stg-shot__p img { width: 17vmin; height: 17vmin; border-color: #ffd84a; box-shadow: 0 0 5vmin rgba(255, 216, 74, 0.5); }
 
 /* ---- phone: reaction strip (only shown while a TV is connected) ---- */

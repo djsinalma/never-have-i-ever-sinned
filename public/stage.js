@@ -166,7 +166,7 @@ export function reel(moments, { avatarSrc, onDone, secs = 5, brand = "" }) {
     const shot = el("article", `stg-shot ${best ? "stg-shot--best" : ""}`,
       el("span", "stg-shot__eyebrow", best ? "moment of the night" : m.eyebrow || "highlight"),
       best && m.eyebrow ? el("span", "stg-shot__sub", m.eyebrow) : null,
-      el("h2", "stg-shot__title", m.title),
+      el("h2", `stg-shot__title ${(m.title || "").length > 26 ? "is-long" : ""}`, m.title),
       m.text ? el("p", "stg-shot__text", m.text) : null,
       (m.people || []).length ? el("div", "stg-shot__people", m.people.slice(0, 8).map((p, k) => {
         const f = el("figure", "stg-shot__p", img(avatarSrc(p.avatar)), el("figcaption", "", p.name));
