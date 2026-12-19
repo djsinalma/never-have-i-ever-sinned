@@ -309,8 +309,8 @@ select.input option { background: #1b1b1b; color: var(--text); }
 .present-chip.is-on .tv { color: var(--cyan); }
 
 /* ---- Presentation Mode: small UI type scales with the big screen ----------------------------------- */
-body.is-present .eyebrow { font-size: max(14px, 1.9vmin); }
-body.is-present .label { font-size: max(13px, 1.6vmin); }
+body.is-present .pres .eyebrow { font-size: calc(var(--u, 1vmin) * 2.5); font-weight: 700; letter-spacing: 0.02em; }
+body.is-present .pres .label { font-size: calc(var(--u, 1vmin) * 2); }
 
 /* ---- avatars: film renders shown as circles everywhere -------------------------------------------- */
 img[src*="/img/avatars/"] { border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
