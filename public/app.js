@@ -2,9 +2,10 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-18.3";
+const BUILD = "2026-12-19.1";
 
-import * as Fx from "/fx.js?v=2026-12-18.3";
+import * as Fx from "/fx.js?v=2026-12-19.1";
+import * as Stage from "/stage.js?v=2026-12-19.1";
 // Sin Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -219,9 +220,11 @@ function connect() {
       clockOffset = msg.serverNow - Date.now();
       const prev = state;
       state = msg;
+      if (state.screen) stageOnState(prev, state);
       render();
       fxOnState(prev, state);
     }
+    else if (msg.t === "react") stageOnReact(msg);
     else if (msg.t === "error") {
       if (msg.code === "no_room" || msg.code === "full") { leave(); toast(msg.message, 4000); }
       else toast(msg.message);
@@ -279,6 +282,7 @@ function tick() {
     s.classList.toggle("low", n <= 10);
   });
   fxTick(Math.ceil(left / 1000));
+  if (state.screen) Stage.tense(["answer", "buddy"].includes(state.phase) && left > 0 && left <= 5500);
 }
 requestAnimationFrame(tick);
 
@@ -930,6 +934,8 @@ function pFinal() {
   const low = sorted[sorted.length - 1]?.score ?? 0;
   const winners = sorted.filter((p) => p.score === top);
   const saints = top > low ? sorted.filter((p) => p.score === low) : [];
+  const reel = stageReel();
+  if (reel) return reel;
   if (ui.confettiGame !== state.gameNo) { ui.confettiGame = state.gameNo; setTimeout(confetti, 200); }
   return pFrame("final",
     h("div", { class: "pres__cols" },
@@ -964,7 +970,60 @@ function renderPresent() {
   const view = { lobby: pLobby, intro: pIntro, answer: pAnswer, reveal: pReveal, results: pResults, buddy: pBuddy, final: pFinal }[state.phase];
   const el = view();
   if (samePhase) el.classList.add("no-anim");
+  else stageCut(el);
   $app.replaceChildren(el);
+  el.start?.();
+}
+
+// ---- TV stage (camera, lights, live reactions, moments of the night; see stage.js) ------
+const STAGE_MOVES = { intro: "dolly", answer: "pan", reveal: "crash", results: "crane", buddy: "dolly", final: "crane" };
+function stageCut(el) {
+  const ph = state.phase;
+  Stage.mood(ph === "lobby" ? "off" : ph === "reveal" ? "spot" : ph === "final" ? "party" : "sweep");
+  if (STAGE_MOVES[ph] && !el.classList.contains("stg-reel")) Stage.cut(el, STAGE_MOVES[ph], { flash: ph === "reveal" ? "pink" : null });
+}
+function stageNight() {
+  const key = `nhies:${state.code}:${state.gameNo}`;
+  if (ui.night?.key !== key) ui.night = Stage.night(key);
+  return ui.night;
+}
+function stageOnReact(msg) {
+  if (!state?.screen) return;
+  const p = byId(msg.pid);
+  Stage.react(p, msg.e, avSrc);
+  if (state.phase !== "lobby") stageNight().react(msg.e);
+  const now = Date.now();
+  if (now - (stageOnReact.at || 0) > 220) { stageOnReact.at = now; Fx.sfx("tap"); }
+}
+// Every confession becomes a moment; the reveal decides how dramatic it was.
+function stageOnState(prev, s) {
+  const t = s.turn;
+  if (!t || !s.round || !["answer", "reveal"].includes(s.phase)) return;
+  const id = `${s.round.index}:${t.number}`;
+  const text = `${OPENER} ${t.text}.`;
+  const night = stageNight();
+  if (s.phase === "answer") { if (prev?.turn?.number !== t.number || prev?.phase !== "answer") night.moment(id, { kind: "confession", eyebrow: `round ${s.round.index + 1} · confession ${t.number}`, title: "confess", text }); return; }
+  const res = t.result;
+  if (!res || (prev?.phase === "reveal" && prev?.turn?.number === t.number)) return;
+  const who = (ids) => ids.map((i) => s.players.find((p) => p.id === i)).filter(Boolean).map((p) => ({ name: p.name, avatar: p.avatar }));
+  const answered = s.players.filter((p) => p.answer).length;
+  const m = !res.guilty.length ? { kind: "saints", eyebrow: "a room full of saints", title: "nobody? really?", drama: 1 }
+    : res.lone ? { kind: "lone", eyebrow: "lone sinner", title: `only ${who([res.lone])[0]?.name ?? "one"}!`, drama: 3 + Math.max(0, answered - 3) }
+    : res.guilty.length > 1 && res.guilty.length === answered ? { kind: "all", eyebrow: "everybody's guilty", title: "the whole room", drama: 2 }
+    : { kind: "drink", eyebrow: "drink up", title: `${res.guilty.length} sinners`, drama: 0 };
+  night.moment(id, { ...m, text, people: who(Object.keys(res.sips || {}).length ? Object.keys(res.sips) : res.guilty) });
+}
+// Final on the TV: first the replay of the night's best moments, then the podium.
+function stageReel() {
+  const key = `${state.code}:${state.gameNo}`;
+  if (ui.reelDone === key) return null;
+  if (ui.reel?.key === key) return ui.reel;
+  const night = stageNight();
+  const best = night.reel(3).filter((m) => m.kind !== "confession" || night.heat(m) > 0);
+  if (!best.length) { ui.reelDone = key; return null; }
+  ui.reel = Stage.reel(best, { avatarSrc: avSrc, brand: "never have i ever sinned · tonight", onDone: () => { ui.reelDone = key; ui.reel = null; screenKey = ""; renderPresent(); } });
+  ui.reel.key = key;
+  return ui.reel;
 }
 
 // ---- sound + haptics ---------------------------------------------------------------------
@@ -1048,7 +1107,10 @@ function render() {
   document.body.dataset.bg = state.phase === "lobby" ? "home" : "game";
     tick.total = state.phaseEndsAt ? Math.max(1, state.phaseEndsAt - (Date.now() + clockOffset)) : 1;
     const view = { lobby: renderLobby, intro: renderIntro, answer: renderAnswer, reveal: renderReveal, results: renderResults, buddy: renderBuddy, final: renderFinal }[state.phase];
-    $app.replaceChildren(view());
+    const el = view();
+    // A TV is watching: phones get a reaction strip that throws emojis onto the big screen.
+    if (state.screens && state.phase !== "lobby") el.append(Stage.reactBar((e) => send({ t: "react", e })));
+    $app.replaceChildren(el);
     if (prevPhase !== newPhase) window.scrollTo({ top: 0 });
   } else {
     // Same screen: only refresh live parts.
@@ -1067,6 +1129,7 @@ const presentCode = (params.get("present") || "").toUpperCase().replace(/[^A-Z]/
 const saved = bootCode && loadSession(bootCode);
 Fx.mount();
 Fx.autoTap();
+Stage.mount({ level: Fx.level });
 if (presentCode.length === 4) startPresent(presentCode);
 else if (params.has("present")) renderPresentSetup();
 else if (saved?.pid) { session = saved; connect(); } else renderHome();
